@@ -8,12 +8,16 @@ interface Props {
   provider: Provider;
   state: CardState;
   onRefresh: () => void;
-  onLongPressTitle: () => void;
+  onSignOut: () => void;
 }
 
 function relative(date: Date | null): string {
   if (!date) return "unknown";
   return formatRelativeReset(date);
+}
+
+function percent(value: number | null): string {
+  return value === null ? "unknown" : `${value}% left`;
 }
 
 function lastUpdated(date: Date): string {
@@ -26,18 +30,15 @@ function lastUpdated(date: Date): string {
   return `${hours} hours ago`;
 }
 
-export function QuotaCard({ provider, state, onRefresh, onLongPressTitle }: Props): JSX.Element | null {
+export function QuotaCard({ provider, state, onRefresh, onSignOut }: Props): JSX.Element | null {
   if (state.kind === "not-connected") return null;
   const label = PROVIDER_LABELS[provider];
 
   return (
     <article class="card">
-      <header
-        class="card-title"
-        onClick={onLongPressTitle}
-        title="Long-press to sign out"
-      >
-        {label}
+      <header class="card-header">
+        <span class="card-title">{label}</span>
+        <button class="sign-out" onClick={onSignOut}>Sign out</button>
       </header>
 
       {state.kind === "loading" && (
@@ -56,7 +57,7 @@ export function QuotaCard({ provider, state, onRefresh, onLongPressTitle }: Prop
           <div class="quota-row">
             <div class="quota-label">
               <span class="quota-window">5h</span>
-              <span class="quota-percent">{state.snapshot.fiveHourRemaining}% left</span>
+              <span class="quota-percent">{percent(state.snapshot.fiveHourRemaining)}</span>
             </div>
             <ProgressBar value={state.snapshot.fiveHourRemaining ?? 0} label="5-hour window" />
             <p class="quota-reset">resets in {relative(state.snapshot.fiveHourReset)}</p>
@@ -65,7 +66,7 @@ export function QuotaCard({ provider, state, onRefresh, onLongPressTitle }: Prop
           <div class="quota-row">
             <div class="quota-label">
               <span class="quota-window">7d</span>
-              <span class="quota-percent">{state.snapshot.sevenDayRemaining}% left</span>
+              <span class="quota-percent">{percent(state.snapshot.sevenDayRemaining)}</span>
             </div>
             <ProgressBar value={state.snapshot.sevenDayRemaining ?? 0} label="7-day window" />
             <p class="quota-reset">resets in {relative(state.snapshot.sevenDayReset)}</p>

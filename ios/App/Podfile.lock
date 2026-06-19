@@ -3,38 +3,45 @@ PODS:
     - CapacitorCordova
   - CapacitorApp (6.0.3):
     - Capacitor
-  - CapacitorBrowser (6.0.6):
+  - CapacitorAppLauncher (6.0.4):
     - Capacitor
   - CapacitorCordova (6.2.1)
-  - CapacitorPreferences (6.0.4):
+  - CapacitorSecureStoragePlugin (0.10.0):
     - Capacitor
+    - SwiftKeychainWrapper
+  - SwiftKeychainWrapper (4.0.1)
 
 DEPENDENCIES:
   - "Capacitor (from `../../node_modules/@capacitor/ios`)"
   - "CapacitorApp (from `../../node_modules/@capacitor/app`)"
-  - "CapacitorBrowser (from `../../node_modules/@capacitor/browser`)"
+  - "CapacitorAppLauncher (from `../../node_modules/@capacitor/app-launcher`)"
   - "CapacitorCordova (from `../../node_modules/@capacitor/ios`)"
-  - "CapacitorPreferences (from `../../node_modules/@capacitor/preferences`)"
+  - CapacitorSecureStoragePlugin (from `../../node_modules/capacitor-secure-storage-plugin`)
+
+SPEC REPOS:
+  trunk:
+    - SwiftKeychainWrapper
 
 EXTERNAL SOURCES:
   Capacitor:
     :path: "../../node_modules/@capacitor/ios"
   CapacitorApp:
     :path: "../../node_modules/@capacitor/app"
-  CapacitorBrowser:
-    :path: "../../node_modules/@capacitor/browser"
+  CapacitorAppLauncher:
+    :path: "../../node_modules/@capacitor/app-launcher"
   CapacitorCordova:
     :path: "../../node_modules/@capacitor/ios"
-  CapacitorPreferences:
-    :path: "../../node_modules/@capacitor/preferences"
+  CapacitorSecureStoragePlugin:
+    :path: "../../node_modules/capacitor-secure-storage-plugin"
 
 SPEC CHECKSUMS:
   Capacitor: 1e0d0e7330dea9f983b50da737d8918abcf273f8
   CapacitorApp: 22c94146dfaae1159ab7059cbd51e76d9f2d45ec
-  CapacitorBrowser: 9e9a268445f9472b04b68320930c59bdc4d360fa
+  CapacitorAppLauncher: 682e5c8fb765709250ed9045580db88e0e198f52
   CapacitorCordova: 8d93e14982f440181be7304aa9559ca631d77fff
-  CapacitorPreferences: 877e40a640ee4311d4f7e334227a7b40052b9039
+  CapacitorSecureStoragePlugin: ced6025438fbbdbfb9fffec4398e748572fc147b
+  SwiftKeychainWrapper: 807ba1d63c33a7d0613288512399cd1eda1e470c
 
-PODFILE CHECKSUM: d8122b9662231214730b508fd1972f3a60a5fe0d
+PODFILE CHECKSUM: d08306da82c7f94f094a3f0557b2c037ecf753d8
 
 COCOAPODS: 1.16.2

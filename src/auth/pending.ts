@@ -1,15 +1,20 @@
 import type { Provider } from "../types";
 
-const pending = new Map<Provider, string>();
-
-export function setPendingVerifier(provider: Provider, verifier: string): void {
-  pending.set(provider, verifier);
+export interface PendingOAuthSession {
+  verifier: string;
+  state: string;
 }
 
-export function takePendingVerifier(provider: Provider): string | undefined {
-  const v = pending.get(provider);
+const pending = new Map<Provider, PendingOAuthSession>();
+
+export function setPendingVerifier(provider: Provider, session: PendingOAuthSession): void {
+  pending.set(provider, session);
+}
+
+export function takePendingVerifier(provider: Provider): PendingOAuthSession | undefined {
+  const session = pending.get(provider);
   pending.delete(provider);
-  return v;
+  return session;
 }
 
 export function clearPendingVerifier(provider: Provider): void {

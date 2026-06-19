@@ -28,7 +28,7 @@ export function parsePastedRedirect(input: string, expectedState: string): Parse
     if (code) return { code, state: params.get("state") ?? expectedState };
   }
 
-  if (/^[A-Za-z0-9_\-]+$/.test(value)) {
+  if (/^[A-Za-z0-9_-]+$/.test(value)) {
     return { code: value, state: expectedState };
   }
 

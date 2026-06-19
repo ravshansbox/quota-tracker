@@ -32,6 +32,5 @@ export type CardState =
 
 export interface PasteDialogState {
   provider: Provider;
-  verifier: string;
   authorizeUrl: string;
 }

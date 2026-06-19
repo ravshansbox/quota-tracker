@@ -1,13 +1,13 @@
 import { JSX } from "preact";
-import { useEffect } from "preact/hooks";
-import { Browser } from "@capacitor/browser";
+import { useEffect, useState } from "preact/hooks";
+import { AppLauncher } from "@capacitor/app-launcher";
 import { App as CapacitorApp } from "@capacitor/app";
 import { QuotaCard } from "../components/QuotaCard";
 import { SignInCard } from "../components/SignInCard";
 import { PasteCodeDialog } from "../components/PasteCodeDialog";
 import { cardStates, pasteDialog, initialiseFromStorage } from "../state";
 import { fetchQuota } from "../api";
-import { generatePKCE } from "../auth/pkce";
+import { generateOAuthState, generatePKCE } from "../auth/pkce";
 import { buildAnthropicAuthorizeUrl, exchangeAnthropicCode } from "../auth/anthropic";
 import { buildCodexAuthorizeUrl, exchangeCodexCode } from "../auth/codex";
 import { parsePastedRedirect } from "../auth/parse-redirect";
@@ -43,15 +43,23 @@ async function refreshProvider(provider: Provider) {
   }
 }
 
+async function openSignInUrl(url: string) {
+  const result = await AppLauncher.openUrl({ url });
+  if (!result.completed) {
+    throw new Error("Couldn't open the external browser.");
+  }
+}
+
 async function handleSignIn(provider: Provider) {
   const { verifier, challenge } = await generatePKCE();
-  setPendingVerifier(provider, verifier);
+  const state = generateOAuthState();
+  setPendingVerifier(provider, { verifier, state });
   const url =
     provider === "anthropic"
-      ? buildAnthropicAuthorizeUrl(challenge, verifier)
-      : buildCodexAuthorizeUrl(challenge, verifier);
-  pasteDialog.value = { provider, verifier, authorizeUrl: url };
-  await Browser.open({ url });
+      ? buildAnthropicAuthorizeUrl(challenge, state)
+      : buildCodexAuthorizeUrl(challenge, state);
+  pasteDialog.value = { provider, authorizeUrl: url };
+  await openSignInUrl(url);
 }
 
 async function handlePasteSubmit(pastedValue: string) {
@@ -61,14 +69,17 @@ async function handlePasteSubmit(pastedValue: string) {
   if (!expected) {
     throw new Error("Sign-in session expired. Please try again.");
   }
-  const parsed = parsePastedRedirect(pastedValue, expected);
+  const parsed = parsePastedRedirect(pastedValue, expected.state);
   if (!parsed) {
     throw new Error("Couldn't find a code in that. Paste the full address-bar URL or just the code.");
   }
+  if (parsed.state !== expected.state) {
+    throw new Error("Sign-in state didn't match. Please start sign-in again.");
+  }
   const creds =
     dialog.provider === "anthropic"
-      ? await exchangeAnthropicCode(parsed.code, parsed.state, expected)
-      : await exchangeCodexCode(parsed.code, expected);
+      ? await exchangeAnthropicCode(parsed.code, parsed.state, expected.verifier)
+      : await exchangeCodexCode(parsed.code, expected.verifier);
   await saveCredentials(dialog.provider, creds);
   pasteDialog.value = null;
   await refreshProvider(dialog.provider);
@@ -80,20 +91,47 @@ function handlePasteCancel() {
   pasteDialog.value = null;
 }
 
-async function handleLongPressTitle(provider: Provider) {
+async function handleSignOut(provider: Provider) {
+  if (!confirm(`Sign out of ${provider}?`)) return;
   await clearCredentials(provider);
   cardStates.value = { ...cardStates.value, [provider]: { kind: "not-connected" } };
 }
 
 export function HomeScreen(): JSX.Element {
+  const [signInErrors, setSignInErrors] = useState<Record<Provider, string | null>>({
+    anthropic: null,
+    "openai-codex": null,
+  });
+
+  async function signIn(provider: Provider) {
+    setSignInErrors((current) => ({ ...current, [provider]: null }));
+    try {
+      await handleSignIn(provider);
+    } catch (err) {
+      setSignInErrors((current) => ({ ...current, [provider]: friendlyError(err) }));
+    }
+  }
+
+  async function refreshAll() {
+    await Promise.all(PROVIDERS.map(refreshProvider));
+  }
+
   useEffect(() => {
     (async () => {
-      await initialiseFromStorage();
-      await Promise.all(PROVIDERS.map(refreshProvider));
+      try {
+        await initialiseFromStorage();
+        await refreshAll();
+      } catch (err) {
+        const message = friendlyError(err);
+        cardStates.value = {
+          anthropic: { kind: "error", snapshot: null, message },
+          "openai-codex": { kind: "error", snapshot: null, message },
+        };
+      }
     })();
 
     const resumeSub = CapacitorApp.addListener("resume", () => {
-      Promise.all(PROVIDERS.map(refreshProvider));
+      refreshAll();
     });
 
     return () => {
@@ -111,7 +149,8 @@ export function HomeScreen(): JSX.Element {
             <SignInCard
               key={provider}
               provider={provider}
-              onSignIn={() => handleSignIn(provider)}
+              error={signInErrors[provider]}
+              onSignIn={() => signIn(provider)}
             />
           );
         }
@@ -121,11 +160,11 @@ export function HomeScreen(): JSX.Element {
             provider={provider}
             state={state}
             onRefresh={() => refreshProvider(provider)}
-            onLongPressTitle={() => handleLongPressTitle(provider)}
+            onSignOut={() => handleSignOut(provider)}
           />
         );
       })}
-      <button class="refresh-all" onClick={() => Promise.all(PROVIDERS.map(refreshProvider))}>
+      <button class="refresh-all" onClick={refreshAll}>
         Refresh all
       </button>
       {pasteDialog.value && (
